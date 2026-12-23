@@ -6,7 +6,7 @@ run-name: CEF motoru (H.264/AAC)
 #
 # GitHub'da bir iş en çok altı saat sürebilir. Bu yüzden derleme zincirdir: her iş
 # yaklaşık beş saat derler, yarım kalan ağacı paketler, sonraki iş kaldığı yerden
-# sürdürür. Bitiren iş dağıtımı "cef-distrib-windows64" adıyla bırakır.
+# sürdürür. Bitiren iş dağıtımı "cef-distrib-windows64-SÜRÜM" adıyla bırakır.
 # Release yayımlanmaz.
 #
 # Kopan bir iş "Re-run failed jobs" ile tek başına yeniden başlatılabilir.
@@ -137,15 +137,19 @@ jobs:
 
       - &distrib
         name: Make the minimal distribution
+        id: distrib
         if: steps.build.outputs.status == 'finished'
-        run: scripts/cef-build.sh distrib
+        run: |
+          scripts/cef-build.sh distrib
+          echo "surum=$(cut -d+ -f1 CEF_VERSION)" >> "$GITHUB_OUTPUT"
 
       - &upload-distrib
         name: Upload the distribution
         if: steps.build.outputs.status == 'finished'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: cef-distrib-windows64
+          # Kuytu motoru bu addan ve GitHub'ın yazdığı SHA-256 özetinden tanır.
+          name: cef-distrib-windows64-${{ steps.distrib.outputs.surum }}
           path: ${{ runner.temp }}/cef-distrib/
           if-no-files-found: error
           retention-days: 90

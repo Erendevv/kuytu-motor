@@ -1,0 +1,41 @@
+name: Yeni sürümü izle
+
+# Günde üç kez CEF'in resmî sürüm listesine bakar. Uzun süreli destek alan yeni bir
+# sürüm varsa CEF_VERSION dosyasını değiştirir ve derlemeyi başlatır.
+
+on:
+  schedule:
+    - cron: "23 4,12,20 * * *"
+  workflow_dispatch:
+
+# contents: CEF_VERSION'ı değiştirmek, actions: derlemeyi başlatmak için.
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: izle
+  cancel-in-progress: false
+
+jobs:
+  izle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Sürüm listesine bak
+        id: bak
+        run: python3 scripts/yeni_surum.py
+
+      - name: Sürümü yaz ve derlemeyi başlat
+        if: steps.bak.outputs.yeni == 'evet'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # Bu anahtarla yapılan gönderim başka bir çalışmayı tetiklemez; derleme elle başlatılır.
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "CEF $(cut -d+ -f1 CEF_VERSION)" CEF_VERSION
+          git push
+          gh workflow run motor.yml --ref main
